@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture 1.5: Continuous Learning and Model Updates - CAILP Module 3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.8; color: #333; background: linear-gradient(135deg, #5BC5F2 0%, #4A90E2 100%); padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #003D82 0%, #004B8D 100%); color: white; padding: 40px; }
+        .header h1 { font-size: 2.2em; margin-bottom: 10px; }
+        .header .meta { font-size: 1.1em; opacity: 0.9; margin-top: 15px; }
+        .content { padding: 40px; }
+        .objectives { background: #E8F6FC; padding: 25px; border-radius: 10px; border-left: 5px solid #5BC5F2; margin-bottom: 30px; }
+        .objectives h2 { color: #003D82; margin-bottom: 15px; }
+        .objectives ul { list-style: none; padding-left: 0; }
+        .objectives li { padding: 8px 0 8px 25px; position: relative; }
+        .objectives li:before { content: "→"; position: absolute; left: 0; color: #5BC5F2; font-weight: bold; }
+        .section { margin: 40px 0; }
+        .section h2 { color: #003D82; font-size: 1.8em; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 3px solid #5BC5F2; }
+        .section h3 { color: #004B8D; font-size: 1.4em; margin-top: 25px; margin-bottom: 15px; }
+        .section h4 { color: #003D82; font-size: 1.2em; margin-top: 20px; margin-bottom: 10px; }
+        .info-box { background: #E8F6FC; border-left: 4px solid #5BC5F2; padding: 20px; margin: 20px 0; border-radius: 5px; }
+        .example-box { background: #F0F8F0; border-left: 4px solid #4CAF50; padding: 20px; margin: 20px 0; border-radius: 5px; }
+        .highlight-box { background: #FFF9E6; border-left: 4px solid #FFC107; padding: 20px; margin: 20px 0; border-radius: 5px; }
+        .warning-box { background: #FFE5E5; border-left: 4px solid #E53935; padding: 20px; margin: 20px 0; border-radius: 5px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        table th { background: #003D82; color: white; padding: 15px; text-align: left; }
+        table td { padding: 12px 15px; border-bottom: 1px solid #ddd; }
+        table tr:hover { background: #F5F5F5; }
+        ul, ol { margin-left: 25px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; }
+        .footer { background: #003D82; color: white; text-align: center; padding: 20px; }
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 2px solid #E0E0E0; }
+        .btn { padding: 12px 25px; background: #5BC5F2; color: white; text-decoration: none; border-radius: 5px; font-weight: 600; transition: background 0.3s; }
+        .btn:hover { background: #4A90E2; }
+        .diagram { background: #F8F9FA; border: 2px solid #5BC5F2; padding: 20px; margin: 20px 0; border-radius: 10px; font-family: monospace; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Lecture 1.5: Continuous Learning and Model Updates</h1>
+            <div class="meta"><strong>Module 3, Week 1</strong> | Duration: 35 minutes | CAILP</div>
+        </div>
+
+        <div class="content">
+            <div class="objectives">
+                <h2>Learning Objectives</h2>
+                <ul>
+                    <li>Understand why deployed AI models degrade over time</li>
+                    <li>Recognize signs of model drift and performance decay</li>
+                    <li>Implement monitoring systems for production models</li>
+                    <li>Master strategies for continuous model improvement</li>
+                    <li>Navigate regulatory considerations for model updates</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>1. The Problem: Models Don't Stay Fresh</h2>
+                
+                <p>Unlike traditional software, AI models are not "deploy and forget." Their performance degrades over time as the world changes. This is a critical challenge for cardiovascular AI deployed in clinical practice.</p>
+
+                <div class="warning-box">
+                    <strong>Real-World Example:</strong> An ECG arrhythmia detection model deployed in 2019 maintained 94% accuracy for the first year. By year three, accuracy had dropped to 87% despite no code changes. Why? Patient demographics shifted, new medications altered ECG morphology, and updated equipment changed signal characteristics.
+                </div>
+
+                <h3>1.1 Why Models Degrade</h3>
+
+                <h4>Cause 1: Data Drift</h4>
+                <p>The distribution of input data changes over time.</p>
+                <ul>
+                    <li><strong>Population Changes:</strong> Aging demographics, new patient populations</li>
+                    <li><strong>Equipment Updates:</strong> New ultrasound machines, upgraded CT scanners</li>
+                    <li><strong>Protocol Evolution:</strong> Updated imaging guidelines, different acquisition settings</li>
+                    <li><strong>Practice Pattern Changes:</strong> New referral patterns, earlier disease detection</li>
+                </ul>
+
+                <h4>Cause 2: Concept Drift</h4>
+                <p>The relationship between input and output changes.</p>
+                <ul>
+                    <li><strong>Medical Knowledge Evolution:</strong> Refined disease definitions</li>
+                    <li><strong>Treatment Advances:</strong> New therapies alter disease presentations</li>
+                    <li><strong>Diagnostic Criteria Changes:</strong> Updated clinical guidelines</li>
+                </ul>
+
+                <div class="example-box">
+                    <strong>Concept Drift Example:</strong><br>
+                    A heart failure prediction model trained before SGLT2 inhibitors became standard therapy. These medications dramatically reduced HF hospitalization rates, changing the prediction task. The model's risk scores became miscalibrated.
+                </div>
+
+                <h4>Cause 3: Label Shift</h4>
+                <p>The prevalence of conditions changes over time.</p>
+                <ul>
+                    <li>COVID-19 pandemic → spike in cardiac complications</li>
+                    <li>Screening programs → earlier disease detection</li>
+                    <li>Public health initiatives → changing risk factor prevalence</li>
+                </ul>
+
+                <h3>1.2 The Lifecycle of Deployed AI Models</h3>
+
+                <div class="diagram">
+                    <strong>Typical Model Performance Over Time</strong><br><br>
+                    Accuracy<br>
+                    100% |<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp; |  ┌───────┐<br>
+                    &nbsp;90% |──┘&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└──┐<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp; |&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└──┐<br>
+                    &nbsp;80% |&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└──┐<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp; |&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─────<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp; └─────────────────────────→ Time<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Deploy&nbsp;&nbsp;&nbsp;&nbsp;6mo&nbsp;&nbsp;&nbsp;&nbsp;1yr&nbsp;&nbsp;&nbsp;&nbsp;2yr<br>
+                    <br>
+                    Phase 1: Honeymoon (0-6 months): Great performance<br>
+                    Phase 2: Gradual Decline (6mo-2yr): Slow degradation<br>
+                    Phase 3: Critical Decay (2yr+): Intervention needed
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>2. Monitoring Production Models</h2>
+
+                <h3>2.1 What to Monitor</h3>
+
+                <h4>Performance Metrics</h4>
+                <ul>
+                    <li><strong>Accuracy/AUC:</strong> Overall performance (requires ground truth)</li>
+                    <li><strong>Calibration:</strong> Are predicted probabilities accurate?</li>
+                    <li><strong>Precision/Recall:</strong> Per-class performance</li>
+                    <li><strong>Confusion Patterns:</strong> Are specific errors increasing?</li>
+                </ul>
+
+                <h4>Data Distribution Metrics</h4>
+                <ul>
+                    <li><strong>Feature Statistics:</strong> Mean, std dev of input features</li>
+                    <li><strong>Prediction Distribution:</strong> Range and frequency of predictions</li>
+                    <li><strong>Outlier Detection:</strong> Samples far from training distribution</li>
+                    <li><strong>Confidence Scores:</strong> Model uncertainty levels</li>
+                </ul>
+
+                <h4>Operational Metrics</h4>
+                <ul>
+                    <li><strong>Inference Time:</strong> Processing speed</li>
+                    <li><strong>System Usage:</strong> Number of predictions per day</li>
+                    <li><strong>Error Rates:</strong> Technical failures, crashes</li>
+                    <li><strong>User Feedback:</strong> Clinician override rates, satisfaction</li>
+                </ul>
+
+                <h3>2.2 Building a Monitoring Dashboard</h3>
+
+                <div class="info-box">
+                    <strong>Essential Components of ML Monitoring System:</strong>
+                    <ol>
+                        <li><strong>Real-time Alerts:</strong> Trigger when metrics exceed thresholds</li>
+                        <li><strong>Weekly Reports:</strong> Summary statistics and trends</li>
+                        <li><strong>Quarterly Deep Dives:</strong> Comprehensive performance review</li>
+                        <li><strong>Ground Truth Collection:</strong> Sample predictions for expert review</li>
+                        <li><strong>Version Tracking:</strong> Log all model versions and deployment dates</li>
+                    </ol>
+                </div>
+
+                <h4>Key Monitoring Metrics by Task:</h4>
+                <table>
+                    <tr>
+                        <th>Task</th>
+                        <th>Primary Metrics</th>
+                        <th>Drift Indicators</th>
+                        <th>Action Threshold</th>
+                    </tr>
+                    <tr>
+                        <td>Echo EF Prediction</td>
+                        <td>MAE, Correlation</td>
+                        <td>Bias shift, confidence drop</td>
+                        <td>MAE increase >10%</td>
+                    </tr>
+                    <tr>
+                        <td>ECG Arrhythmia</td>
+                        <td>Sensitivity, Specificity</td>
+                        <td>Class distribution shift</td>
+                        <td>Sensitivity drop >5%</td>
+                    </tr>
+                    <tr>
+                        <td>X-ray Cardiomegaly</td>
+                        <td>AUC, Precision</td>
+                        <td>Prediction distribution</td>
+                        <td>AUC drop >0.05</td>
+                    </tr>
+                    <tr>
+                        <td>MRI Segmentation</td>
+                        <td>Dice Score</td>
+                        <td>Volume measurements</td>
+                        <td>Dice drop >0.05</td>
+                    </tr>
+                </table>
+
+                <h3>2.3 Ground Truth Collection Strategy</h3>
+
+                <p>Challenge: Obtaining ground truth for deployed models is expensive and time-consuming.</p>
+
+                <h4>Practical Approaches:</h4>
+                <ul>
+                    <li><strong>Random Sampling:</strong> Expert review 1-2% of predictions monthly</li>
+                    <li><strong>Stratified Sampling:</strong> Focus on low-confidence or high-impact cases</li>
+                    <li><strong>Active Learning:</strong> Select most informative cases for review</li>
+                    <li><strong>User Feedback:</strong> Capture clinician corrections/overrides</li>
+                    <li><strong>Outcome Tracking:</strong> Link predictions to patient outcomes</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <strong>Cost-Effective Strategy:</strong> Review 100 cases/month (2-4 hours of expert time). This provides sufficient signal to detect 5-10% performance degradation within 3-6 months.
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>3. Model Update Strategies</h2>
+
+                <h3>3.1 Retraining Approaches</h3>
+
+                <h4>Strategy 1: Scheduled Retraining</h4>
+                <ul>
+                    <li><strong>Approach:</strong> Retrain model on fixed schedule (e.g., quarterly, annually)</li>
+                    <li><strong>Pros:</strong> Predictable, easy to plan, proactive</li>
+                    <li><strong>Cons:</strong> May retrain unnecessarily or miss urgent issues</li>
+                    <li><strong>Best for:</strong> Stable domains with gradual drift</li>
+                </ul>
+
+                <h4>Strategy 2: Performance-Triggered Retraining</h4>
+                <ul>
+                    <li><strong>Approach:</strong> Retrain when performance drops below threshold</li>
+                    <li><strong>Pros:</strong> Reactive to actual problems, cost-efficient</li>
+                    <li><strong>Cons:</strong> Requires good monitoring, may be too late</li>
+                    <li><strong>Best for:</strong> Resource-constrained settings</li>
+                </ul>
+
+                <h4>Strategy 3: Drift-Triggered Retraining</h4>
+                <ul>
+                    <li><strong>Approach:</strong> Retrain when data distribution shifts significantly</li>
+                    <li><strong>Pros:</strong> Proactive, catches issues before performance drops</li>
+                    <li><strong>Cons:</strong> Requires sophisticated drift detection</li>
+                    <li><strong>Best for:</strong> High-stakes applications</li>
+                </ul>
+
+                <h4>Strategy 4: Continuous Learning</h4>
+                <ul>
+                    <li><strong>Approach:</strong> Incrementally update model with new data</li>
+                    <li><strong>Pros:</strong> Always up-to-date, no discrete retraining events</li>
+                    <li><strong>Cons:</strong> Complex infrastructure, regulatory challenges</li>
+                    <li><strong>Best for:</strong> High-volume applications with frequent updates</li>
+                </ul>
+
+                <h3>3.2 Retraining Methodologies</h3>
+
+                <h4>Full Retraining</h4>
+                <ul>
+                    <li>Train from scratch on all available data (old + new)</li>
+                    <li>Most thorough but computationally expensive</li>
+                    <li>Recommended: Annually or when major drift occurs</li>
+                </ul>
+
+                <h4>Incremental Learning</h4>
+                <ul>
+                    <li>Fine-tune existing model on new data only</li>
+                    <li>Faster and cheaper than full retraining</li>
+                    <li>Risk: Catastrophic forgetting of old patterns</li>
+                    <li>Solution: Mix old and new data, use rehearsal techniques</li>
+                </ul>
+
+                <h4>Ensemble Updates</h4>
+                <ul>
+                    <li>Train new model on recent data, ensemble with old model</li>
+                    <li>Preserves historical knowledge while adapting to new patterns</li>
+                    <li>Gradually weight newer models more heavily</li>
+                </ul>
+
+                <div class="example-box">
+                    <strong>Hybrid Approach Example:</strong><br>
+                    Echo view classification model:
+                    <ul>
+                        <li>Monthly: Incremental fine-tuning on 500 new cases</li>
+                        <li>Quarterly: Validation on held-out test set from recent data</li>
+                        <li>Annually: Full retraining on complete dataset</li>
+                        <li>Result: Maintained >95% accuracy over 3 years</li>
+                    </ul>
+                </div>
+
+                <h3>3.3 Data Management for Updates</h3>
+
+                <h4>Building the Update Dataset</h4>
+                <ul>
+                    <li><strong>Recency Weighting:</strong> More recent data often more relevant</li>
+                    <li><strong>Diversity Maintenance:</strong> Ensure representation of all conditions</li>
+                    <li><strong>Error Case Focus:</strong> Oversample cases model got wrong</li>
+                    <li><strong>Distribution Matching:</strong> Balance to match current deployment</li>
+                </ul>
+
+                <h4>Versioning and Rollback</h4>
+                <div class="info-box">
+                    <strong>Critical Practice:</strong> Always maintain ability to rollback to previous version.
+                    <ul>
+                        <li>Store previous model weights</li>
+                        <li>Keep previous version running in shadow mode</li>
+                        <li>Monitor new version performance closely for 2-4 weeks</li>
+                        <li>Be prepared to revert if performance degrades</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>4. Regulatory Considerations</h2>
+
+                <h3>4.1 FDA Perspectives on Model Updates</h3>
+
+                <p>The FDA has evolving guidance on AI/ML medical devices that continuously learn.</p>
+
+                <h4>FDA Action Plan on AI/ML-Based Software</h4>
+                <ul>
+                    <li><strong>Pre-Specified Change Control Plan:</strong> Describe anticipated modifications</li>
+                    <li><strong>Algorithm Change Protocol:</strong> How changes will be implemented and tested</li>
+                    <li><strong>Real-World Performance Monitoring:</strong> Post-market surveillance requirements</li>
+                </ul>
+
+                <div class="warning-box">
+                    <strong>Important Distinction:</strong><br>
+                    <strong>Minor Updates:</strong> Bug fixes, performance optimizations → May not require resubmission<br>
+                    <strong>Major Updates:</strong> Algorithm changes, new intended use → Likely require new submission
+                </div>
+
+                <h3>4.2 Documentation Requirements</h3>
+
+                <p>For regulated medical devices, comprehensive documentation is essential:</p>
+
+                <h4>Update Documentation Package:</h4>
+                <ul>
+                    <li>Rationale for update (performance metrics, drift evidence)</li>
+                    <li>Description of changes (data, algorithm, parameters)</li>
+                    <li>Validation results (internal test set performance)</li>
+                    <li>Clinical evaluation plan (if required)</li>
+                    <li>Risk assessment (impact on safety/efficacy)</li>
+                    <li>Version control log (all changes documented)</li>
+                </ul>
+
+                <h3>4.3 Best Practices for Compliant Updates</h3>
+
+                <ol>
+                    <li><strong>Pre-Plan Updates in Original Submission</strong>
+                        <ul>
+                            <li>Describe update strategy upfront</li>
+                            <li>Define performance thresholds triggering updates</li>
+                            <li>Outline validation approach for updates</li>
+                        </ul>
+                    </li>
+                    <li><strong>Maintain Locked Test Set</strong>
+                        <ul>
+                            <li>Preserve original FDA test set</li>
+                            <li>Validate all updates on this locked set</li>
+                            <li>Ensure updates don't degrade original performance</li>
+                        </ul>
+                    </li>
+                    <li><strong>Implement Staged Rollout</strong>
+                        <ul>
+                            <li>Deploy to limited sites first (A/B testing)</li>
+                            <li>Monitor closely for adverse events</li>
+                            <li>Gradually expand after validation</li>
+                        </ul>
+                    </li>
+                    <li><strong>Engage with FDA Early</strong>
+                        <ul>
+                            <li>Use pre-submission meetings</li>
+                            <li>Clarify update pathway for your device</li>
+                            <li>Build relationship with regulators</li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="section">
+                <h2>5. Technical Implementation</h2>
+
+                <h3>5.1 MLOps for Continuous Learning</h3>
+
+                <h4>Infrastructure Components:</h4>
+                <ul>
+                    <li><strong>Data Pipeline:</strong> Automated ingestion of new labeled data</li>
+                    <li><strong>Training Pipeline:</strong> Reproducible retraining workflows</li>
+                    <li><strong>Validation Pipeline:</strong> Automated performance testing</li>
+                    <li><strong>Deployment Pipeline:</strong> Safe model updates (blue-green, canary)</li>
+                    <li><strong>Monitoring System:</strong> Real-time performance tracking</li>
+                    <li><strong>Version Control:</strong> Models, data, code all versioned</li>
+                </ul>
+
+                <div class="diagram">
+                    <strong>Continuous Learning Cycle</strong><br><br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  1. Data Collection & Annotation   │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  2. Drift Detection & Monitoring    │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  3. Trigger Retraining (if needed)  │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  4. Model Training & Validation     │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  5. A/B Testing & Safety Checks     │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    ┌─────────────────────────────────────┐<br>
+                    │  6. Gradual Deployment              │<br>
+                    └────────────┬────────────────────────┘<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(back to step 1)
+                </div>
+
+                <h3>5.2 Active Learning for Efficient Updates</h3>
+
+                <p>Actively select which new cases to label for maximum model improvement.</p>
+
+                <h4>Selection Strategies:</h4>
+                <ul>
+                    <li><strong>Uncertainty Sampling:</strong> Label cases model is least confident about</li>
+                    <li><strong>Diversity Sampling:</strong> Label cases dissimilar from training data</li>
+                    <li><strong>Error Analysis:</strong> Focus on categories with highest error rates</li>
+                    <li><strong>Representative Sampling:</strong> Ensure coverage of data distribution</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <strong>Efficiency Gain:</strong> Active learning can reduce labeling requirements by 50-70% compared to random sampling while achieving same performance improvement. Critical for expensive expert annotation.
+                </div>
+
+                <h3>5.3 Shadow Mode Validation</h3>
+
+                <p>Run new model version alongside production model without impacting care.</p>
+
+                <h4>Benefits:</h4>
+                <ul>
+                    <li>Validate new model on real-world data before deployment</li>
+                    <li>Compare performance directly against current model</li>
+                    <li>Identify edge cases or failure modes</li>
+                    <li>Build confidence before full rollout</li>
+                </ul>
+
+                <h4>Recommended Duration:</h4>
+                <ul>
+                    <li>Minor updates: 1-2 weeks shadow mode</li>
+                    <li>Major updates: 4-8 weeks shadow mode</li>
+                    <li>Minimum sample: 500-1,000 predictions</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>6. Case Studies and Lessons Learned</h2>
+
+                <h3>6.1 Success Story: Stanford ECG AI</h3>
+                <div class="example-box">
+                    <strong>Implementation:</strong>
+                    <ul>
+                        <li>Deployed atrial fibrillation detection in 2019</li>
+                        <li>Monthly monitoring of 1,000 random cases</li>
+                        <li>Quarterly retraining on accumulated new data</li>
+                        <li>Maintained 93-95% sensitivity over 3 years</li>
+                    </ul>
+                    <strong>Keys to Success:</strong>
+                    <ul>
+                        <li>Robust monitoring infrastructure from day 1</li>
+                        <li>Dedicated resources for ground truth collection</li>
+                        <li>Rapid response to performance degradation</li>
+                        <li>Close collaboration with cardiology team</li>
+                    </ul>
+                </div>
+
+                <h3>6.2 Cautionary Tale: External Validation Failure</h3>
+                <div class="warning-box">
+                    <strong>What Happened:</strong>
+                    <ul>
+                        <li>Hospital deployed commercial echo AI without validation</li>
+                        <li>Used different ultrasound machines than training data</li>
+                        <li>Performance dropped from 92% (vendor claims) to 76% (actual)</li>
+                        <li>Took 6 months to detect due to lack of monitoring</li>
+                    </ul>
+                    <strong>Lessons:</strong>
+                    <ul>
+                        <li>Always validate on your own data before deployment</li>
+                        <li>Implement monitoring even for commercial systems</li>
+                        <li>Don't assume vendor performance translates to your setting</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>7. Future Directions</h2>
+
+                <h3>7.1 Lifelong Learning</h3>
+                <p>Models that continuously learn without forgetting previous knowledge.</p>
+
+                <h4>Emerging Techniques:</h4>
+                <ul>
+                    <li><strong>Elastic Weight Consolidation:</strong> Protect important weights from changing</li>
+                    <li><strong>Progressive Neural Networks:</strong> Add capacity for new tasks</li>
+                    <li><strong>Memory Replay:</strong> Periodically rehearse old examples</li>
+                </ul>
+
+                <h3>7.2 Federated Learning</h3>
+                <p>Update models across multiple institutions without centralizing data.</p>
+
+                <h4>Advantages for Continuous Learning:</h4>
+                <ul>
+                    <li>Leverage diverse data sources continuously</li>
+                    <li>Adapt to local populations while sharing global improvements</li>
+                    <li>Maintain privacy and regulatory compliance</li>
+                </ul>
+
+                <h3>7.3 Automated Machine Learning (AutoML)</h3>
+                <p>Systems that automatically retrain and optimize models.</p>
+
+                <h4>Vision:</h4>
+                <ul>
+                    <li>Automated drift detection</li>
+                    <li>Automatic retraining triggers</li>
+                    <li>Hyperparameter optimization for updates</li>
+                    <li>Minimal human intervention required</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>Summary and Key Takeaways</h2>
+                <ul>
+                    <li><strong>Model degradation is inevitable</strong> due to data drift, concept drift, and evolving practice</li>
+                    <li><strong>Monitoring is essential</strong>—implement from day 1 of deployment</li>
+                    <li><strong>Ground truth collection</strong> is critical but expensive; use smart sampling strategies</li>
+                    <li><strong>Multiple update strategies</strong> exist; choose based on your domain and resources</li>
+                    <li><strong>Regulatory considerations</strong> are complex; plan updates in original submission</li>
+                    <li><strong>MLOps infrastructure</strong> enables efficient continuous learning</li>
+                    <li><strong>Active learning</strong> reduces annotation costs for model updates</li>
+                    <li><strong>Shadow mode validation</strong> is best practice before deploying updates</li>
+                    <li><strong>Future of AI</strong> is continuous learning with minimal human intervention</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <strong>Final Thought:</strong> "Deploying an AI model is not the end—it's the beginning of a continuous lifecycle of monitoring, evaluation, and improvement. Embrace this reality and build systems accordingly."
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <a href="https://mod3-index.vercel.app/" class="btn">← Back to Module Index</a>
+                <a href="https://mod3-index.vercel.app/" class="btn">Week 1 Complete - Return to Index →</a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>CAILP Module 3: AI Technology Deep Dive & Data Science</p>
+            <p>Lecture 1.5: Continuous Learning and Model Updates</p>
+        </div>
+    </div>
+</body>
+</html>
+
+</body>
+</html>
